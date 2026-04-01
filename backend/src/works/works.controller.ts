@@ -10,6 +10,11 @@ export class WorksController {
     return await this.worksService.findAll();
   }
 
+  @Get('search')
+  async search(@Query('q') query: string) {
+    return await this.worksService.search(query);
+  }
+
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return await this.worksService.findOne(id);

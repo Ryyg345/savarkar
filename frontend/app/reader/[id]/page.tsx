@@ -3,6 +3,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import { ChevronLeft, Share2, Bookmark, Settings, Search, Menu, BookOpen, ChevronRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { API_BASE_URL } from "@/lib/api";
@@ -16,6 +17,11 @@ const ReaderPage = () => {
   const [pages, setPages] = useState<any[]>([]);
   const [currentPageIdx, setCurrentPageIdx] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [scrollProgress, setScrollProgress] = useState(0);
+
+  useEffect(() => {
+    setScrollProgress(0);
+  }, [currentPageIdx]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -45,7 +51,7 @@ const ReaderPage = () => {
   return (
     <div className="flex flex-col h-screen overflow-hidden text-white/90">
       {/* Top Bar for Reader */}
-      <div className="h-20 glass border-b border-white/5 flex items-center justify-between px-10 shrink-0 z-40">
+      <div className="h-20 glass border-b border-white/5 flex items-center justify-between px-10 shrink-0 z-40 relative">
         <div className="flex items-center gap-6">
           <button 
             onClick={() => router.back()}
@@ -55,7 +61,7 @@ const ReaderPage = () => {
           </button>
           <div className="h-8 w-[1px] bg-white/10" />
           <div>
-            <span className="text-xs uppercase tracking-[0.2em] font-bold text-accent-saffron">Savarkar Archive</span>
+            <Link href="/" className="text-xs uppercase tracking-[0.2em] font-bold text-accent-saffron hover:opacity-80 transition-opacity">Savarkar Archive</Link>
             <h1 className="heading-serif text-xl font-medium truncate max-w-[300px]">{work?.title}</h1>
           </div>
         </div>
@@ -74,6 +80,11 @@ const ReaderPage = () => {
             <Settings size={20} />
           </button>
         </div>
+
+        <div 
+          className="absolute bottom-0 left-0 h-[2px] bg-accent-gold transition-all duration-150 ease-out" 
+          style={{ width: `${scrollProgress}%` }}
+        />
       </div>
 
       <div className="flex flex-1 overflow-hidden relative">
@@ -114,7 +125,18 @@ const ReaderPage = () => {
         </AnimatePresence>
 
         {/* Reader Content Area */}
-        <main className="flex-1 overflow-y-auto px-10 py-32 flex flex-col items-center CustomScrollbar bg-neutral-950/40">
+        <main 
+          className="flex-1 overflow-y-auto px-10 py-32 flex flex-col items-center CustomScrollbar bg-neutral-950/40"
+          onScroll={(e) => {
+            const target = e.currentTarget;
+            const scrollTotal = target.scrollHeight - target.clientHeight;
+            if (scrollTotal > 0) {
+              setScrollProgress((target.scrollTop / scrollTotal) * 100);
+            } else {
+              setScrollProgress(0);
+            }
+          }}
+        >
           {!sidebarOpen && (
              <button
               onClick={() => setSidebarOpen(true)}

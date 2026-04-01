@@ -43,6 +43,11 @@ export class AdminController {
     return await this.adminService.deletePage(id);
   }
 
+  @Post('pages/:id/split')
+  async splitPage(@Param('id') id: string, @Body() body: { text1: string, text2: string }) {
+    return await this.adminService.splitPage(id, body.text1, body.text2);
+  }
+
   @Patch('works/:id')
   async updateWork(@Param('id') id: string, @Body() update: any) {
     return await this.adminService.updateWork(id, update);

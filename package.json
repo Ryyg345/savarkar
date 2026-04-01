@@ -2,8 +2,9 @@
   "name": "hindutva-app-monorepo",
   "version": "1.0.0",
   "scripts": {
-    "kill:backend": "powershell -Command \"Get-NetTCPConnection -LocalPort 3001 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }\" || exit 0",
-    "dev:backend": "npm run kill:backend && cd backend && npm run start:dev",
+    "kill:ports": "powershell -Command \"@(3000, 3001, 3002) | ForEach-Object { Get-NetTCPConnection -LocalPort $_ -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess | ForEach-Object { try { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } catch {} } }\" || exit 0",
+    "predev": "npm run kill:ports",
+    "dev:backend": "cd backend && npm run start:dev",
     "dev:frontend": "cd frontend && npm run dev",
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
     "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install"

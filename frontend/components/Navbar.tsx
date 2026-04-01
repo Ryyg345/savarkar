@@ -8,7 +8,7 @@ const Navbar = () => {
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 flex justify-center p-6 px-10">
       <div className="w-full max-w-7xl flex items-center justify-between glass px-8 py-3 rounded-2xl">
-        <div className="flex items-center gap-4">
+        <Link href="/" className="flex items-center gap-4 hover:opacity-80 transition-opacity cursor-pointer">
           <motion.div
             initial={{ rotate: -20, opacity: 0 }}
             animate={{ rotate: 0, opacity: 1 }}
@@ -17,7 +17,7 @@ const Navbar = () => {
             <span className="text-white font-bold text-xl heading-serif">S</span>
           </motion.div>
           <span className="heading-serif text-2xl font-semibold tracking-tight text-white/90">Savarkar Archive</span>
-        </div>
+        </Link>
 
         <div className="hidden md:flex items-center gap-10">
           {[
@@ -41,9 +41,9 @@ const Navbar = () => {
             <Menu size={24} />
           </button>
           <div className="hidden md:block h-6 w-[1px] bg-white/10 mx-2" />
-          <button className="text-xs font-semibold uppercase tracking-widest text-accent-gold-light hover:text-white transition-colors">
+          <Link href="/admin" className="text-xs font-semibold uppercase tracking-widest text-accent-gold-light hover:text-white transition-colors">
             Sign In
-          </button>
+          </Link>
         </div>
       </div>
     </nav>

@@ -1,6 +1,6 @@
 import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, MoreThan } from 'typeorm';
 import { Work } from '../works/work.entity';
 import { PageContent } from '../works/page-content.entity';
 const { PDFParse } = require('pdf-parse');
@@ -104,16 +104,68 @@ export class AdminService {
   }
 
   async updatePage(id: string, update: any) {
-    await this.pageRepo.update(id, {
-      editedText: update.editedText,
-      chapterTitle: update.chapterTitle,
-      status: 'reviewed'
-    });
+    const updateData: any = { status: 'reviewed' };
+    if (update.editedText !== undefined) updateData.editedText = update.editedText;
+    if (update.chapterTitle !== undefined) updateData.chapterTitle = update.chapterTitle;
+    if (update.pageNumber !== undefined) updateData.pageNumber = update.pageNumber;
+
+    try {
+      await this.pageRepo.update(id, updateData);
+    } catch (error: any) {
+      if (error.code === '23505' || error.message.includes('UNIQUE')) {
+         throw new InternalServerErrorException('Page number already exists in this volume.');
+      }
+      throw error;
+    }
     return await this.pageRepo.findOneBy({ id });
   }
 
   async deletePage(id: string) {
-    return await this.pageRepo.delete(id);
+    const page = await this.pageRepo.findOne({ where: { id }, relations: ['work'] });
+    if (!page) return;
+
+    const workId = page.work.id;
+    const pageNum = page.pageNumber;
+
+    await this.pageRepo.delete(id);
+
+    const subsequentPages = await this.pageRepo.find({
+      where: { work: { id: workId }, pageNumber: MoreThan(pageNum) },
+      order: { pageNumber: 'ASC' }
+    });
+
+    for (const p of subsequentPages) {
+      await this.pageRepo.update(p.id, { pageNumber: p.pageNumber - 1 });
+    }
+  }
+
+  async splitPage(id: string, text1: string, text2: string) {
+    const page = await this.pageRepo.findOne({ where: { id }, relations: ['work'] });
+    if (!page) throw new InternalServerErrorException('Page not found');
+
+    const workId = page.work.id;
+    const pageNum = page.pageNumber;
+
+    const subsequentPages = await this.pageRepo.find({
+      where: { work: { id: workId }, pageNumber: MoreThan(pageNum) },
+      order: { pageNumber: 'DESC' }
+    });
+
+    for (const p of subsequentPages) {
+      await this.pageRepo.update(p.id, { pageNumber: p.pageNumber + 1 });
+    }
+
+    await this.pageRepo.update(id, { editedText: text1, status: 'reviewed' });
+
+    const newPage = this.pageRepo.create({
+      work: page.work,
+      pageNumber: pageNum + 1,
+      rawText: text2,
+      editedText: text2,
+      status: 'pending'
+    });
+    
+    return await this.pageRepo.save(newPage);
   }
 
   async deleteWork(id: string) {

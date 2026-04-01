@@ -1,6 +1,6 @@
 # 📚 Savarkar Archive API Reference
 
-The Savarkar Archive API is a RESTful service built with [NestJS](https://nestjs.com/), providing access to the digital library and admin ingestion tools.
+The Savarkar Archive API is a RESTful service built with [NestJS](https://nestjs.com/), providing access to the digital library and admin ingestion tools. By default, the development server runs on Port **3002**.
 
 ---
 
