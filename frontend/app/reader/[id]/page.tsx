@@ -1,9 +1,11 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { addBookmark, removeBookmark, getBookmark } from "@/lib/bookmarks";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeft, Share2, Bookmark, Settings, Search, Menu, BookOpen, ChevronRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { API_BASE_URL } from "@/lib/api";
@@ -11,6 +13,7 @@ import { API_BASE_URL } from "@/lib/api";
 const ReaderPage = () => {
   const { id } = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [fontSize, setFontSize] = useState(20);
   const [work, setWork] = useState<any>(null);
@@ -18,10 +21,15 @@ const ReaderPage = () => {
   const [currentPageIdx, setCurrentPageIdx] = useState(0);
   const [loading, setLoading] = useState(true);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [isBookmarked, setIsBookmarked] = useState(false);
+  const [bookmarkToast, setBookmarkToast] = useState<string | null>(null);
 
   useEffect(() => {
     setScrollProgress(0);
-  }, [currentPageIdx]);
+    // Re-check bookmark state whenever page changes
+    const bk = getBookmark(id as string);
+    setIsBookmarked(bk?.pageIdx === currentPageIdx);
+  }, [currentPageIdx, id]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -36,13 +44,30 @@ const ReaderPage = () => {
         
         setWork(workData);
         setPages(pagesData);
+        
+        let initialPage = 0;
+        const pageParam = searchParams?.get("page");
+        if (pageParam && !isNaN(parseInt(pageParam))) {
+          initialPage = parseInt(pageParam);
+        } else {
+          // If no specific page requested, check for bookmark
+          const bk = getBookmark(id as string);
+          if (bk) {
+            initialPage = bk.pageIdx;
+          }
+        }
+        
+        if (initialPage >= 0 && initialPage < pagesData.length) {
+          setCurrentPageIdx(initialPage);
+        }
+
         setLoading(false);
       } catch (err) {
         console.error("Failed to load archive:", err);
       }
     };
     fetchData();
-  }, [id]);
+  }, [id, searchParams]);
 
   if (loading) return <div className="min-h-screen bg-black flex items-center justify-center text-white/20 heading-serif text-3xl animate-pulse">Consulting the Scribes...</div>;
 
@@ -71,9 +96,30 @@ const ReaderPage = () => {
             <Share2 size={16} />
             <span>Share</span>
           </button>
-          <button className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white/40 hover:text-white transition-colors">
-            <Bookmark size={16} />
-            <span>Bookmark</span>
+          <button 
+            onClick={() => {
+              if (isBookmarked) {
+                removeBookmark(id as string);
+                setIsBookmarked(false);
+                setBookmarkToast("Bookmark removed");
+              } else {
+                addBookmark({
+                  workId: id as string,
+                  pageIdx: currentPageIdx,
+                  workTitle: work?.title || "Unknown Work",
+                  chapterTitle: currentPage?.chapterTitle || `Page ${currentPage?.pageNumber || currentPageIdx}`,
+                });
+                setIsBookmarked(true);
+                setBookmarkToast("Page bookmarked!");
+              }
+              setTimeout(() => setBookmarkToast(null), 2500);
+            }}
+            className={`flex items-center gap-2 text-xs font-bold uppercase tracking-widest transition-all duration-300 ${
+              isBookmarked ? 'text-accent-gold' : 'text-white/40 hover:text-white'
+            }`}
+          >
+            <Bookmark size={16} fill={isBookmarked ? "currentColor" : "none"} className="transition-all duration-300" />
+            <span>{isBookmarked ? "Saved" : "Bookmark"}</span>
           </button>
           <div className="h-6 w-[1px] bg-white/10" />
           <button className="p-2 hover:bg-white/5 rounded-full transition-colors text-accent-gold">
@@ -85,6 +131,15 @@ const ReaderPage = () => {
           className="absolute bottom-0 left-0 h-[2px] bg-accent-gold transition-all duration-150 ease-out" 
           style={{ width: `${scrollProgress}%` }}
         />
+      </div>
+
+      {/* Bookmark Toast */}
+      <div
+        className={`fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] px-6 py-3 rounded-2xl glass border border-accent-gold/30 text-accent-gold text-sm font-semibold tracking-widest uppercase transition-all duration-500 ${
+          bookmarkToast ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
+        }`}
+      >
+        {bookmarkToast}
       </div>
 
       <div className="flex flex-1 overflow-hidden relative">
